@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pusun test</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:16px 16px 140px;max-width:480px;margin:auto;background:#fff;color:#111}
+button,select{font-size:20px;padding:14px;border-radius:12px;border:1px solid #999;background:#eee;color:#111}
+button:disabled{opacity:.4}
+.w{width:100%;margin:6px 0}
+.row{display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:20px}
+.row b{display:inline-block;min-width:56px;text-align:center}
+.row button{width:64px}
+#go{background:#0a8f2f;color:#fff}
+#stop{position:fixed;left:16px;right:16px;bottom:16px;height:100px;background:#c4161c;color:#fff;font-size:34px;font-weight:700}
+#log{font:12px monospace;white-space:pre-wrap;color:#555;margin-top:16px}
+</style></head><body>
+<h2>Pusun PM1 test (Fixed mode)</h2>
+<button class="w" id="con">Connect</button>
+<div id="status">Not connected</div>
+<div class="row">Table <select id="table"><option value="padel">Padel</option><option value="tennis">Tennis</option></select></div>
+<div class="row">Speed <span><button data-k="speed" data-d="-10">−</button> <b id="speed">20</b> <button data-k="speed" data-d="10">+</button></span></div>
+<div class="row">Frequency <span><button data-k="freq" data-d="-1">−</button> <b id="freq">1</b> <button data-k="freq" data-d="1">+</button></span></div>
+<div class="row">V angle <span><button data-k="v" data-d="-1">−</button> <b id="v">12</b> <button data-k="v" data-d="1">+</button></span></div>
+<div class="row">H angle <span><button data-k="h" data-d="-1">−</button> <b id="h">42</b> <button data-k="h" data-d="1">+</button></span></div>
+<button class="w" id="go" disabled>Start</button>
+<button id="stop">STOP</button>
+<div id="log"></div>
+<script>
+// Values taken from the official app (PM1 screens)
+const SPEEDS={padel:[66,76,80,83,87,91,95,100,105,115,125,135,145],
+              tennis:[76,83,90,95,105,115,125,135,145,155,160,170,180]};
+const FREQS=[88,78,68,58,48,38,33,28,23,18];
+// Test limits: speed capped at 80; angles stay close to the app's current values
+const LIM={speed:[20,80],freq:[1,10],v:[10,14],h:[37,47]};
+const S={speed:20,freq:1,v:12,h:42};
+
+const frame=(cmd,data,check)=>Uint8Array.of(0xAA,cmd,...data,check&255,0xA5);
+const fSpeed=()=>{const x=SPEEDS[$('table').value][(S.speed-20)/10];return frame(99,[x,0,0,0,0,0],x^99)};
+const fFreq =()=>{const x=FREQS[S.freq-1];return frame(97,[x,0,0,0,0,0],x^97)};
+const fPos  =()=>{const lr=(S.h-2)*30,ud=S.v*100;return frame(108,[lr>>8,lr&255,ud>>8,ud&255,0,0],1)};
+const F_FIXED=()=>frame(106,[1,0,0,0,0,0],107);
+const F_APPLY=()=>frame(102,[0,0,0,0,0,0],103);
+const F_STOP =()=>frame(107,[0,0,0,0,0,0],107);
+const F_BATT =()=>frame(103,[0,0,0,0,0,0],103);
+
+const $=id=>document.getElementById(id);
+const hex=a=>[...a].map(b=>b.toString(16).padStart(2,'0')).join(' ');
+const log=m=>{$('log').textContent=m+'\n'+$('log').textContent};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let dev,tx,running=false,gen=0,chain=Promise.resolve();
+
+function send(bytes){
+  const p=chain.then(async()=>{
+    if(!tx)return;
+    if(tx.properties.writeWithoutResponse)await tx.writeValueWithoutResponse(bytes);
+    else await tx.writeValueWithResponse(bytes);
+    log('> '+hex(bytes));
+  });
+  chain=p.catch(e=>log('Write failed: '+e.message));
+  return chain;
+}
+async function sequence(frames){
+  const mine=gen;
+  for(const f of frames){ if(mine!==gen)return false; await send(f()); await wait(120); }
+  return mine===gen;
+}
+async function stop(){
+  gen++; running=false; $('go').disabled=!tx;
+  if(!tx){log('Not connected: use the remote or the power switch');return}
+  await send(F_STOP()); await wait(190); await send(F_BATT()); await wait(70); await send(F_APPLY());
+}
+$('stop').onclick=stop;
+$('go').onclick=async()=>{
+  running=true; $('go').disabled=true;
+  await sequence([fSpeed,fFreq,fPos,F_FIXED,F_APPLY]);
+};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
+  const k=b.dataset.k,[lo,hi]=LIM[k];
+  S[k]=Math.min(hi,Math.max(lo,S[k]+Number(b.dataset.d))); $(k).textContent=S[k];
+  if(tx) await sequence([k==='speed'?fSpeed:k==='freq'?fFreq:fPos,F_APPLY]);
+});
+$('table').onchange=()=>stop();
+$('con').onclick=async()=>{
+  try{
+    if(!navigator.bluetooth)throw new Error('No Web Bluetooth here. Use Chrome on an https address.');
+    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'PM1'}],optionalServices:[0xfff0]});
+    dev.addEventListener('gattserverdisconnected',()=>{tx=null;gen++;running=false;$('go').disabled=true;
+      $('status').textContent='Disconnected. If balls still come, use the power switch.'});
+    const service=await (await dev.gatt.connect()).getPrimaryService(0xfff0);
+    const rx=await service.getCharacteristic(0xfff1);
+    await rx.startNotifications();
+    rx.addEventListener('characteristicvaluechanged',e=>{
+      const a=new Uint8Array(e.target.value.buffer); log('< '+hex(a));
+      if(a.length>2&&a[1]===3)$('status').textContent=dev.name+' · battery value '+a[2];
+      if(a.length>2&&a[1]===94){log('Machine fault code '+a[2]); if(a[2]===3)stop()}
+    });
+    tx=await service.getCharacteristic(0xfff2);
+    $('status').textContent=dev.name+' connected'; $('go').disabled=false;
+    await send(F_BATT());
+  }catch(e){log(e.message)}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
+</script></body></html>
