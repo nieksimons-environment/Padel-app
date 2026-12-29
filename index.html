@@ -23,42 +23,67 @@ dialog{width:80%;border-radius:12px;border:1px solid #999}
 <button class="w" id="con">Connect</button>
 <div id="status">Not connected</div>
 <button class="w" id="drills">Drills</button>
-<dialog id="dlg"><button class="w" data-m="bandeja">Bandeja/vibora + volley</button><button class="w" data-m="bajada">Bajada</button><button class="w" data-m="volley">Volley links-rechts</button><button class="w" id="close">Sluiten</button></dialog>
+<dialog id="dlg"><button class="w" data-m="bandeja">Bandeja/vibora + volley</button><button class="w" data-m="bajada">Bajada</button><button class="w" data-m="net">Volley netspeler links</button><button class="w" data-m="volley">Volley links-rechts</button><button class="w" id="close">Sluiten</button></dialog>
 <div class="row mode"><button id="mNormal" class="on">Normaal</button><button id="mLob">Lob</button></div>
-<div class="row">Speed <span><button data-k="speed" data-d="-10">−</button> <b id="speed">20</b> <button data-k="speed" data-d="10">+</button></span></div>
+<div class="row">Speed <span><button data-k="speed" data-d="-10">−</button> <b id="speed">1</b> <button data-k="speed" data-d="10">+</button></span></div>
 <div class="row">Frequency <span><button data-k="freq" data-d="-1">−</button> <b id="freq">1</b> <button data-k="freq" data-d="1">+</button></span></div>
-<div class="row">Verticaal <span><button data-k="v" data-d="-1">−</button> <b id="v">12</b> <button data-k="v" data-d="1">+</button></span></div>
-<div class="row">Horizontaal <span><button data-k="h" data-d="-1">−</button> <b id="h">42</b> <button data-k="h" data-d="1">+</button></span></div>
-<div class="row" id="spinRow" hidden>Topspin <span><button data-k="spin" data-d="-1">−</button> <b id="spin">6</b> <button data-k="spin" data-d="1">+</button></span></div>
+<div class="row">Verticaal <span><button data-k="v" data-d="-1">−</button> <b id="v">3</b> <button data-k="v" data-d="1">+</button></span></div>
+<div class="row">Horizontaal <span><button data-k="h" data-d="-1">−</button> <b id="h">5</b> <button data-k="h" data-d="1">+</button></span></div>
+<div class="row">Spin (− back / + top) <span><button data-k="spin" data-d="-1">−</button> <b id="spin">0</b> <button data-k="spin" data-d="1">+</button></span></div>
 <button class="w" id="go" disabled>Start</button>
 <button id="stop">STOP</button>
 <script>
 // Values taken from the official app (PM1 padel screen)
 const SPEEDS=[66,76,80,83,87,91,95,100,105,115,125,135,145];
 const FREQS=[88,78,68,58,48,38,33,28,23,18];
-// Settings and limits per mode
+// All knobs run 1-10 (spin -10..10). V and H use the official app's full range (the net drill keeps its own limits).
+// Drills: starting values, to be tuned on court. points = [index, lr offset, fixed V or null]
+const mk=(speed,v,spin)=>({speed,freq:1,v,h:5,spin});
 const MODES={
-  normal:{S:{speed:20,freq:1,v:12,h:42,spin:0},LIM:{speed:[20,80],freq:[1,10],v:[10,14],h:[37,47],spin:[0,0]}},
-  lob:{S:{speed:60,freq:1,v:36,h:42,spin:6},LIM:{speed:[20,80],freq:[1,10],v:[30,46],h:[37,47],spin:[0,6]}},
-  // Drills: starting values, to be tuned on court. points = [index, lr offset, fixed V or null]
-  bandeja:{name:'Bandeja/vibora + volley',axis:3,points:[[4,0,null],[25,0,12]],S:{speed:50,freq:1,v:36,h:42,spin:0},LIM:{speed:[20,80],freq:[1,10],v:[30,46],h:[37,47],spin:[0,0]}},
-  bajada:{name:'Bajada',S:{speed:60,freq:1,v:22,h:42,spin:0},LIM:{speed:[20,80],freq:[1,10],v:[14,30],h:[37,47],spin:[0,0]}},
-  volley:{name:'Volley links-rechts',axis:2,points:[[15,-600,null],[21,600,null]],S:{speed:50,freq:1,v:12,h:42,spin:0},LIM:{speed:[20,80],freq:[1,10],v:[10,14],h:[37,47],spin:[0,0]}}
+  normal:{S:mk(1,3,0)},
+  lob:{S:mk(7,8,10)},
+  bandeja:{name:'Bandeja/vibora + volley',axis:3,points:[[4,0,null],[25,0,12]],S:mk(6,8,0)},
+  bajada:{name:'Bajada',S:mk(7,5,0)},
+  // Net player on the left (= right of the machine = LOWER lr). 5 random balls, re-picked on every Start.
+  net:{name:'Volley netspeler links',rand:true,V:[10,12],S:{speed:4,freq:4,v:5,h:5,spin:0}},
+  volley:{name:'Volley links-rechts',axis:2,points:[[15,-600,null],[21,600,null]],S:mk(6,3,0)}
 };
-let mode='normal',S=MODES.normal.S,LIM=MODES.normal.LIM;
+const LIM={speed:[1,10],freq:[1,10],v:[1,10],h:[1,10],spin:[-10,10]};
+let mode='normal',S=MODES.normal.S;
+// 1-10 to machine values
+const step=(n,lo,hi)=>lo+(n-1)*(hi-lo)/9;
+const speedRaw=()=>{const i=step(S.speed,0,6),a=Math.floor(i),b=Math.ceil(i);return Math.round(SPEEDS[a]+(SPEEDS[b]-SPEEDS[a])*(i-a))};
+const lrRaw=()=>Math.round(step(S.h,90,2370)); // official app: 5-81
+const udRaw=()=>{const [lo,hi]=MODES[mode].V||[3,46];return Math.round(step(S.v,lo*100,hi*100))};
+// Spin direction byte: 1 = topspin (known). 2 = backspin (same as the official app).
+const TOPSPIN=1,BACKSPIN=2;
 const frame=(cmd,data,check)=>Uint8Array.of(0xAA,cmd,...data,check&255,0xA5);
-const fSpeed=()=>{const x=SPEEDS[(S.speed-20)/10];return frame(99,[x,0,0,0,0,0],x^99)};
+const fSpeed=()=>{const x=speedRaw();return frame(99,[x,0,0,0,0,0],x^99)};
 const fFreq =()=>{const x=FREQS[S.freq-1];return frame(97,[x,0,0,0,0,0],x^97)};
-const fPos  =()=>{const lr=(S.h-2)*30,ud=S.v*100;return frame(108,[lr>>8,lr&255,ud>>8,ud&255,0,0],1)};
-const fSpin =()=>{const x=S.spin*5;return S.spin?frame(98,[1,x,0,0,0,0],x^99):frame(98,[0,0,0,0,0,0],98)};
+const fPos  =()=>{const lr=lrRaw(),ud=udRaw();return frame(108,[lr>>8,lr&255,ud>>8,ud&255,0,0],1)};
+const fSpin =()=>{const x=Math.abs(S.spin)*3,d=S.spin>0?TOPSPIN:S.spin<0?BACKSPIN:0;return frame(98,[d,x,0,0,0,0],98^d^x)};
 const F_FIXED=()=>frame(106,[1,0,0,0,0,0],107);
 const F_APPLY=()=>frame(102,[0,0,0,0,0,0],103);
 // Two-point drill: upload both positions (with the chosen speed and frequency), then alternate
+const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+function randomFrames(){
+  const speeds=shuffle([-2,-1,0,1,2]),sides=shuffle([-120,-60,0,60,120]),ids=[4,11,18,25,32];
+  const pts=ids.map((id,i)=>{
+    const sp=clamp(S.speed+speeds[i],1,7); // speed level 1-7
+    const k=(sp-1)*6/9,a=Math.floor(k),b=Math.ceil(k),raw=Math.round(SPEEDS[a]+(SPEEDS[b]-SPEEDS[a])*(k-a));
+    const lr=clamp(900+(S.h-5)*33+sides[i],750,1110); // 1200 = straight ahead
+    const ud=clamp(udRaw()+100*(Math.floor(Math.random()*3)-1),1000,1200);
+    return ()=>frame(id,[lr>>8,lr&255,ud>>8,ud&255,0,raw],FREQS[S.freq-1]);
+  });
+  return [fSpeed,fSpin,fFreq,...pts,()=>frame(106,[3,...ids],ids.reduce((c,i)=>c^i,106^3)),F_APPLY];
+}
 function startFrames(){
   const m=MODES[mode];
+  if(m.rand)return randomFrames();
   if(!m.points)return [fSpeed,fSpin,fFreq,fPos,F_FIXED,F_APPLY];
-  const pts=m.points.map(([i,off,v])=>()=>{const lr=(S.h-2)*30+off,ud=(v??S.v)*100;
-    return frame(i,[lr>>8,lr&255,ud>>8,ud&255,0,SPEEDS[(S.speed-20)/10]],FREQS[S.freq-1])});
+  const pts=m.points.map(([i,off,v])=>()=>{const lr=Math.min(2370,Math.max(90,lrRaw()+off)),ud=v===null?udRaw():v*100;
+    return frame(i,[lr>>8,lr&255,ud>>8,ud&255,0,speedRaw()],FREQS[S.freq-1])});
   const [a,b]=m.points.map(p=>p[0]);
   return [...pts,fSpeed,fSpin,fFreq,()=>frame(106,[m.axis,a,b,0,0,0],106^m.axis^a^b),F_APPLY];
 }
@@ -116,13 +141,12 @@ $('go').onclick=async()=>{
 function show(){
   for(const k in S)$(k).textContent=S[k];
   $('drills').textContent=MODES[mode].name?'Drill: '+MODES[mode].name:'Drills';
-  $('spinRow').hidden=mode!=='lob';
   $('mNormal').className=mode==='normal'?'on':''; $('mLob').className=mode==='lob'?'on':'';
 }
 async function setMode(m){
   if(m===mode)return;
   if(tx)await stop();
-  mode=m; ({S,LIM}=MODES[m]); show();
+  mode=m; S=MODES[m].S; show();
 }
 $('mNormal').onclick=()=>setMode('normal');
 $('mLob').onclick=()=>setMode('lob');
@@ -132,10 +156,10 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{$('dlg').cl
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
   const k=b.dataset.k,d=Number(b.dataset.d),[lo,hi]=LIM[k];
   S[k]=Math.min(hi,Math.max(lo,S[k]+d));
-  // As in the official app: with spin, speed cannot go below 60
-  if(S.spin&&S.speed<60)S.speed=60;
+  // As in the official app: with spin, speed cannot go below 60 (= 7)
+  if(S.spin&&S.speed<7)S.speed=7;
   show();
-  if(tx&&MODES[mode].points){if(running)await sequence(startFrames())}
+  if(tx&&(MODES[mode].points||MODES[mode].rand)){if(running)await sequence(startFrames())}
   else if(tx) await sequence([...(k==='speed'?[fSpeed]:k==='freq'?[fFreq]:k==='spin'?[fSpeed,fSpin]:[fPos]),F_APPLY]);
 });
 $('con').onclick=async()=>{
