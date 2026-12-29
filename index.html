@@ -17,9 +17,12 @@ dialog{width:80%;border-radius:12px;border:1px solid #999}
 [hidden]{display:none!important}
 #go{background:#0a8f2f;color:#fff}
 #stop{position:fixed;left:16px;right:16px;bottom:16px;height:100px;background:#c4161c;color:#fff;font-size:34px;font-weight:700}
+.head{display:flex;justify-content:space-between;align-items:center}
+.head button{font-size:16px;padding:10px}
 #status{min-height:1.5em;font-size:18px}
 </style></head><body>
-<h2>Pusun Padel</h2>
+<div class="head"><h2>Pusun Padel</h2><button id="ori">Machine: ?</button></div>
+<dialog id="oriDlg"><p>Waar staat de machine, gezien vanaf jou als speler?</p><button class="w" data-o="1">Links achterin</button><button class="w" data-o="-1">Rechts achterin</button></dialog>
 <button class="w" id="con">Connect</button>
 <div id="status">Not connected</div>
 <button class="w" id="drills">Drills</button>
@@ -50,6 +53,10 @@ const MODES={
 };
 const LIM={speed:[1,10],freq:[1,10],v:[1,10],h:[1,10],spin:[-10,10]};
 let mode='normal',S=MODES.normal.S;
+// Orientation: player's left = machine's right, so from that corner it has to aim to its left (higher lr).
+let side=1;
+const CORNER=300; // aim correction towards mid court, a guess: tune on court
+const aim=x=>Math.min(2370,Math.max(90,x+side*CORNER));
 // 1-10 to machine values
 const step=(n,lo,hi)=>lo+(n-1)*(hi-lo)/9;
 const speedRaw=()=>{const i=step(S.speed,0,6),a=Math.floor(i),b=Math.ceil(i);return Math.round(SPEEDS[a]+(SPEEDS[b]-SPEEDS[a])*(i-a))};
@@ -60,7 +67,7 @@ const TOPSPIN=1,BACKSPIN=2;
 const frame=(cmd,data,check)=>Uint8Array.of(0xAA,cmd,...data,check&255,0xA5);
 const fSpeed=()=>{const x=speedRaw();return frame(99,[x,0,0,0,0,0],x^99)};
 const fFreq =()=>{const x=FREQS[S.freq-1];return frame(97,[x,0,0,0,0,0],x^97)};
-const fPos  =()=>{const lr=lrRaw(),ud=udRaw();return frame(108,[lr>>8,lr&255,ud>>8,ud&255,0,0],1)};
+const fPos  =()=>{const lr=aim(lrRaw()),ud=udRaw();return frame(108,[lr>>8,lr&255,ud>>8,ud&255,0,0],1)};
 const fSpin =()=>{const x=Math.abs(S.spin)*3,d=S.spin>0?TOPSPIN:S.spin<0?BACKSPIN:0;return frame(98,[d,x,0,0,0,0],98^d^x)};
 const F_FIXED=()=>frame(106,[1,0,0,0,0,0],107);
 const F_APPLY=()=>frame(102,[0,0,0,0,0,0],103);
@@ -72,7 +79,7 @@ function randomFrames(){
   const pts=ids.map((id,i)=>{
     const sp=clamp(S.speed+speeds[i],1,7); // speed level 1-7
     const k=(sp-1)*6/9,a=Math.floor(k),b=Math.ceil(k),raw=Math.round(SPEEDS[a]+(SPEEDS[b]-SPEEDS[a])*(k-a));
-    const lr=clamp(900+(S.h-5)*33+sides[i],750,1110); // 1200 = straight ahead
+    const lr=aim(clamp(900+(S.h-5)*33+sides[i],750,1110)); // before orientation: 1200 = straight ahead
     const ud=clamp(udRaw()+100*(Math.floor(Math.random()*3)-1),1000,1200);
     return ()=>frame(id,[lr>>8,lr&255,ud>>8,ud&255,0,raw],FREQS[S.freq-1]);
   });
@@ -82,7 +89,7 @@ function startFrames(){
   const m=MODES[mode];
   if(m.rand)return randomFrames();
   if(!m.points)return [fSpeed,fSpin,fFreq,fPos,F_FIXED,F_APPLY];
-  const pts=m.points.map(([i,off,v])=>()=>{const lr=Math.min(2370,Math.max(90,lrRaw()+off)),ud=v===null?udRaw():v*100;
+  const pts=m.points.map(([i,off,v])=>()=>{const lr=aim(lrRaw()+off),ud=v===null?udRaw():v*100;
     return frame(i,[lr>>8,lr&255,ud>>8,ud&255,0,speedRaw()],FREQS[S.freq-1])});
   const [a,b]=m.points.map(p=>p[0]);
   return [...pts,fSpeed,fSpin,fFreq,()=>frame(106,[m.axis,a,b,0,0,0],106^m.axis^a^b),F_APPLY];
@@ -148,6 +155,10 @@ async function setMode(m){
   if(tx)await stop();
   mode=m; S=MODES[m].S; show();
 }
+$('ori').onclick=async()=>{if(tx)await stop();$('oriDlg').showModal()};
+$('oriDlg').addEventListener('cancel',e=>e.preventDefault());
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{side=Number(b.dataset.o);$('ori').textContent='Machine: '+(side===1?'links':'rechts');$('oriDlg').close()});
+$('oriDlg').showModal();
 $('mNormal').onclick=()=>setMode('normal');
 $('mLob').onclick=()=>setMode('lob');
 $('drills').onclick=()=>$('dlg').showModal();
