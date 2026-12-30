@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pusun Padel</title>
+<title>PadelBandito App</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:16px 16px 140px;max-width:480px;margin:auto;background:#fff;color:#111}
 button{font-size:20px;padding:14px;border-radius:12px;border:1px solid #999;background:#eee;color:#111}
@@ -18,23 +18,74 @@ dialog{width:80%;border-radius:12px;border:1px solid #999}
 #go{background:#0a8f2f;color:#fff}
 #stop{position:fixed;left:16px;right:16px;bottom:16px;height:100px;background:#c4161c;color:#fff;font-size:34px;font-weight:700}
 .head{display:flex;justify-content:space-between;align-items:center}
-.head button{font-size:16px;padding:10px}
-#status{min-height:1.5em;font-size:18px}
+.bar{display:flex;margin:6px 0}
+#go{flex:1;border-radius:0 12px 12px 0}
+.thirds button{flex:1 1 0;min-width:0;border-radius:0;font-size:16px;padding:14px 4px}
+.thirds button:first-child{border-radius:12px 0 0 12px}
+.thirds button:last-child{border-radius:0 12px 12px 0}
+dialog.pop{position:fixed;margin:0;padding:0;border:0;width:max-content;background:transparent;overflow:visible}
+.pop[open]{display:flex;flex-direction:column;gap:2px}
+.pop button{font-size:16px;padding:10px;box-shadow:0 2px 8px #0004}
+.head{justify-content:flex-start;gap:8px}
+#logo{width:44px;height:44px}
+h2{margin:0;font-size:22px}
+#ori,#cd{flex:0 0 20%;border-radius:12px 0 0 12px;font-size:14px;line-height:1.15;padding:0}
+#con{flex:1;border-radius:0 12px 12px 0}
+/* compact: everything fits on one screen */
+body{padding:6px 12px 84px}
+button{padding:8px;font-size:18px}
+.w{margin:3px 0}
+.bar{margin:4px 0;height:44px}
+.row{margin:4px 0;font-size:18px}
+.row button{height:40px;padding:0}
+.mode button{height:40px;padding:0}
+.thirds button{font-size:14px;line-height:1.15;height:44px;padding:0 4px}
+.row button{height:46px}
+#status{min-height:18px;font-size:14px}
+#stop{left:12px;right:12px;bottom:8px;height:68px;font-size:30px}
+#con{background:#c4161c;color:#fff}
+#con.on{background:#0a8f2f}
+#go{background:#0a8f2f;color:#fff}
+dialog.pop.menu{overflow:auto;max-width:none;max-height:60vh;box-sizing:border-box}
+.menu button{width:100%;margin:0 0 2px;height:44px;padding:0 6px;font-size:16px}
+.menu p{margin:0 0 2px;padding:10px;background:#fff;border-radius:12px;font-size:16px}
+.menu input{margin-bottom:2px;border-radius:12px;border:1px solid #999;height:44px}
+.menu .mode{gap:2px}.menu .mode button{width:auto}
+/* STOP sits directly under Start */
+body{padding-bottom:8px}
+#stop{position:static;width:100%;margin-top:4px}
 </style></head><body>
-<div class="head"><h2>Pusun Padel</h2><button id="ori">Machine: ?</button></div>
-<dialog id="oriDlg"><p>Waar staat de machine, gezien vanaf jou als speler?</p><button class="w" data-o="1">Links achterin</button><button class="w" data-o="-1">Rechts achterin</button></dialog>
-<button class="w" id="con">Connect</button>
-<div id="status">Not connected</div>
-<button class="w" id="drills">Drills</button>
-<dialog id="dlg"><button class="w" data-m="bandeja">Bandeja/vibora + volley</button><button class="w" data-m="bajada">Bajada</button><button class="w" data-m="net">Volley netspeler links</button><button class="w" data-m="volley">Volley links-rechts</button><button class="w" id="close">Sluiten</button></dialog>
-<div class="row mode"><button id="mNormal" class="on">Normaal</button><button id="mLob">Lob</button></div>
+<div class="head"><svg id="logo" viewBox="0 0 64 64" aria-hidden="true">
+<path d="M14 64c0-14 8-19 18-19s18 5 18 19z" fill="#3b4a6b"/>
+<circle cx="30" cy="30" r="14" fill="#f0c39a"/>
+<path d="M16 33c9-4 19-4 28 0l-4 9-10 11-10-11z" fill="#c4161c"/>
+<circle cx="23" cy="38" r="1.3" fill="#fff"/><circle cx="31" cy="43" r="1.3" fill="#fff"/><circle cx="37" cy="37" r="1.3" fill="#fff"/>
+<path d="M20 25l8 2M40 25l-8 2" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="25" cy="29.5" r="2" fill="#222"/><circle cx="35" cy="29.5" r="2" fill="#222"/>
+<path d="M17 21c0-10 4-17 8-17 3 0 3 3 5 3s2-3 5-3c4 0 8 7 8 17z" fill="#6b4226"/>
+<path d="M4 17c8 8 44 8 52 0 1 8-10 10-26 10S3 25 4 17z" fill="#8a5a33"/>
+<path d="M17 19c8 3 18 3 26 0v3c-8 3-18 3-26 0z" fill="#2b1a0e"/>
+<path d="M51 45l-4 13" stroke="#111" stroke-width="4.5" stroke-linecap="round"/>
+<ellipse cx="53" cy="35" rx="9.5" ry="12" transform="rotate(15 53 35)" fill="#ffd21f" stroke="#111" stroke-width="2.5"/>
+<g fill="#111"><circle cx="51" cy="30" r="1.3"/><circle cx="56" cy="32" r="1.3"/><circle cx="50" cy="36" r="1.3"/><circle cx="55" cy="38" r="1.3"/><circle cx="53" cy="43" r="1.3"/></g>
+<circle cx="48" cy="52" r="4" fill="#f0c39a"/></svg><h2>PadelBandito App</h2></div>
+<dialog id="oriDlg" class="pop"><button data-o="1">Left back</button><button data-o="-1">Right back</button></dialog>
+<div class="bar" id="conBar"><button id="ori">Machine<br>left</button><button id="con">Connect</button></div>
+<div id="status"></div>
+<div class="bar thirds" id="menuBar"><button id="drills">Drills</button><button id="save">Save settings</button><button id="saved">Saved settings</button></div>
+<dialog id="dlg" class="pop menu"><button class="w" data-m="bandeja">Bandeja/vibora + volley</button><button class="w" data-m="bajada">Bajada</button><button class="w" data-m="net">Volley net player left</button><button class="w" data-m="volley">Volley left-right</button></dialog>
+<div class="row mode"><button id="mNormal" class="on">Normal</button><button id="mLob">Lob</button></div>
 <div class="row">Speed <span><button data-k="speed" data-d="-1">−</button> <b id="speed">1</b> <button data-k="speed" data-d="1">+</button></span></div>
 <div class="row">Frequency <span><button data-k="freq" data-d="-1">−</button> <b id="freq">1</b> <button data-k="freq" data-d="1">+</button></span></div>
-<div class="row">Verticaal <span><button data-k="v" data-d="-1">−</button> <b id="v">3</b> <button data-k="v" data-d="1">+</button></span></div>
-<div class="row">Horizontaal <span><button data-k="h" data-d="-1">−</button> <b id="h">5</b> <button data-k="h" data-d="1">+</button></span></div>
-<div class="row">Spin (− back / + top) <span><button data-k="spin" data-d="-1">−</button> <b id="spin">0</b> <button data-k="spin" data-d="1">+</button></span></div>
-<button class="w" id="go" disabled>Start</button>
+<div class="row">Vertical <span><button data-k="v" data-d="-1">−</button> <b id="v">3</b> <button data-k="v" data-d="1">+</button></span></div>
+<div class="row">Horizontal <span><button data-k="h" data-d="-1">−</button> <b id="h">5</b> <button data-k="h" data-d="1">+</button></span></div>
+<div class="row">Spin <span><button data-k="spin" data-d="-1">−</button> <b id="spin">0</b> <button data-k="spin" data-d="1">+</button></span></div>
+<div class="bar"><button id="cd">5 s</button><button id="go" disabled>Start</button></div>
+<dialog id="cdDlg" class="pop"><button data-cd="5">5 s</button><button data-cd="3">3 s</button><button data-cd="0">0 s</button></dialog>
+<dialog id="saveDlg" class="pop menu"><p>Name for this setting</p><input id="name" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px"><button class="w" id="saveOk">Save</button></dialog>
+<dialog id="savedDlg" class="pop menu"><div id="list"></div></dialog>
 <button id="stop">STOP</button>
+<dialog id="btDlg" class="pop menu"><p><b>Bluetooth is off</b><br>Swipe down from the top of your screen, tap Bluetooth, then try again.</p><button class="w" id="btRetry">Try again</button></dialog>
 <script>
 // Values taken from the official app (PM1 padel screen)
 const SPEEDS=[66,76,80,83,87,91,95,100,105,115,125,135,145];
@@ -48,8 +99,8 @@ const MODES={
   bandeja:{name:'Bandeja/vibora + volley',axis:3,points:[[4,0,null],[25,0,12]],S:mk(6,8,0)},
   bajada:{name:'Bajada',S:mk(7,5,0)},
   // Net player on the left (= right of the machine = LOWER lr). 5 random balls, re-picked on every Start.
-  net:{name:'Volley netspeler links',rand:true,V:[10,12],S:{speed:4,freq:4,v:5,h:5,spin:0}},
-  volley:{name:'Volley links-rechts',axis:2,points:[[15,-600,null],[21,600,null]],S:mk(6,3,0)}
+  net:{name:'Volley net player left',rand:true,V:[10,12],S:{speed:4,freq:4,v:5,h:5,spin:0}},
+  volley:{name:'Volley left-right',axis:2,points:[[15,-600,null],[21,600,null]],S:mk(6,3,0)}
 };
 const LIM={speed:[1,10],freq:[1,10],v:[1,10],h:[1,10],spin:[-10,10]};
 let mode='normal',S=MODES.normal.S;
@@ -99,6 +150,7 @@ const F_BATT =()=>frame(103,[0,0,0,0,0,0],103);
 
 const $=id=>document.getElementById(id);
 const say=m=>{$('status').textContent=m};
+const linked=on=>{$('con').className=on?'on':'';$('con').textContent=on?'Connected':'Connect'};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let dev,tx,running=false,gen=0,chain=Promise.resolve(),audio,lock;
 
@@ -111,7 +163,7 @@ function beep(at,hz){
 }
 function emptyCue(){
   if(audio){audio.resume(); [0,0.45,0.9].forEach(t=>beep(t,880))}
-  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance('Ballen op');u.lang='nl-NL';setTimeout(()=>speechSynthesis.speak(u),1400)}
+  if(window.speechSynthesis){const u=new SpeechSynthesisUtterance('Out of balls');u.lang='en-GB';setTimeout(()=>speechSynthesis.speak(u),1400)}
 }
 async function awake(on){ // keep the screen on while balls are coming
   try{
@@ -135,14 +187,19 @@ async function sequence(frames){
   return mine===gen;
 }
 async function stop(){
-  gen++; running=false; $('go').disabled=!tx; awake(false);
+  gen++; running=false; counting=false; $('go').disabled=!tx; awake(false);
   if(!tx){say('Not connected: use the remote or the power switch');return}
   await send(F_STOP()); await wait(190); await send(F_BATT()); await wait(70); await send(F_APPLY());
 }
 $('stop').onclick=stop;
 $('go').onclick=async()=>{
-  running=true; $('go').disabled=true;
-  sound(); beep(0,660); awake(true); say(dev.name+' bezig');
+  $('go').disabled=true; sound(); awake(true);
+  const mine=gen; counting=true;
+  for(let t=countdown;t>0;t--){
+    say('Starting in '+t+' s'); if(t<=3)beep(0,660);
+    await wait(1000); if(mine!==gen)return; // STOP, disconnect or mode change
+  }
+  counting=false; running=true; beep(0,990); say(dev.name+' running');
   await sequence(startFrames());
 };
 function show(){
@@ -155,14 +212,64 @@ async function setMode(m){
   if(tx)await stop();
   mode=m; S=MODES[m].S; show();
 }
-$('ori').onclick=async()=>{if(tx)await stop();$('oriDlg').showModal()};
-$('oriDlg').addEventListener('cancel',e=>e.preventDefault());
-document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{side=Number(b.dataset.o);$('ori').textContent='Machine: '+(side===1?'links':'rechts');$('oriDlg').close()});
-$('oriDlg').showModal();
+// Small pop-ups that open at their button
+function openOri(){
+  const d=$('oriDlg'),r=$('ori').getBoundingClientRect(); d.showModal();
+  d.querySelectorAll('button').forEach(b=>{b.style.width=r.width+'px';b.style.height=r.height+'px';b.style.padding='0';b.style.fontSize='14px'});
+  d.style.left=r.left+'px'; d.style.top=(r.bottom+2)+'px';
+}
+function openMenu(id,bar='menuBar'){ // drops from a bar, exactly as wide
+  const d=$(id),r=$(bar).getBoundingClientRect(); d.showModal();
+  d.style.width=r.width+'px'; d.style.left=r.left+'px'; d.style.top=(r.bottom+2)+'px';
+}
+function openCd(){ // a stair on top of the button: 0 s covers it, 3 s and 5 s above
+  const d=$('cdDlg'),r=$('cd').getBoundingClientRect(); d.showModal();
+  d.querySelectorAll('button').forEach(b=>{b.style.width=r.width+'px';b.style.height=r.height+'px';b.style.padding='0'});
+  d.style.left=r.left+'px'; d.style.top=(r.bottom-d.offsetHeight)+'px';
+}
+$('ori').onclick=async()=>{if(tx)await stop();openOri()};
+document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{side=Number(b.dataset.o);$('ori').innerHTML='Machine<br>'+(side===1?'left':'right');$('oriDlg').close()});
+openOri();
+// Countdown and saved settings, kept on this phone
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){say('Saving is not possible on this phone');return false}};
+let counting=false,countdown=[5,3,0].includes(load('countdown',5))?load('countdown',5):5,saved=load('saved',[]);
+const showCd=()=>{$('cd').textContent=countdown+' s'};
+showCd();
+$('cd').onclick=openCd;
+document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{countdown=Number(b.dataset.cd);store('countdown',countdown);showCd();$('cdDlg').close()});
+$('save').onclick=()=>{$('name').value='';openMenu('saveDlg')};
+$('saveOk').onclick=()=>{
+  const name=$('name').value.trim(); if(!name)return;
+  saved=saved.filter(x=>x.name!==name); saved.push({name,mode,S:{...S}});
+  if(store('saved',saved))say('Saved: '+name);
+  $('saveDlg').close();
+};
+async function apply(x){
+  if(!MODES[x.mode])return;
+  if(tx)await stop();
+  mode=x.mode; S=MODES[mode].S={...MODES[mode].S,...x.S}; show(); say('Loaded: '+x.name);
+}
+function renderSaved(){
+  $('list').textContent='';
+  if(!saved.length){const p=document.createElement('p');p.textContent='Nothing saved yet.';$('list').append(p)}
+  saved.forEach((x,i)=>{
+    const row=document.createElement('div'),use=document.createElement('button'),del=document.createElement('button');
+    row.className='mode'; use.textContent=x.name; del.textContent='✕'; del.style.flex='0 0 60px';
+    use.onclick=async()=>{$('savedDlg').close();await apply(x)};
+    del.onclick=()=>{if(del.textContent==='✕'){del.textContent='Sure?';return}saved.splice(i,1);store('saved',saved);renderSaved()};
+    row.append(use,del); $('list').append(row);
+  });
+}
+$('saved').onclick=()=>{renderSaved();openMenu('savedDlg')};
+// Tap outside any pop-up to close it; nothing changes
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{
+  const r=d.getBoundingClientRect();
+  if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();
+}));
 $('mNormal').onclick=()=>setMode('normal');
 $('mLob').onclick=()=>setMode('lob');
-$('drills').onclick=()=>$('dlg').showModal();
-$('close').onclick=()=>$('dlg').close();
+$('drills').onclick=()=>openMenu('dlg');
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{$('dlg').close();await setMode(b.dataset.m)});
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{
   const k=b.dataset.k,d=Number(b.dataset.d),[lo,hi]=LIM[k];
@@ -178,7 +285,7 @@ $('con').onclick=async()=>{
     sound();
     if(!navigator.bluetooth)throw new Error('No Web Bluetooth here. Use Chrome on an https address.');
     dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'PM1'}],optionalServices:[0xfff0]});
-    dev.addEventListener('gattserverdisconnected',()=>{tx=null;gen++;running=false;$('go').disabled=true;
+    dev.addEventListener('gattserverdisconnected',()=>{tx=null;linked(false);gen++;running=false;counting=false;$('go').disabled=true;
       awake(false); $('status').textContent='Disconnected. If balls still come, use the power switch.'});
     const service=await (await dev.gatt.connect()).getPrimaryService(0xfff0);
     const rx=await service.getCharacteristic(0xfff1);
@@ -186,12 +293,18 @@ $('con').onclick=async()=>{
     rx.addEventListener('characteristicvaluechanged',e=>{
       const a=new Uint8Array(e.target.value.buffer);
       if(a.length>2&&a[1]===3)$('status').textContent=dev.name+' · battery value '+a[2];
-      if(a.length>2&&a[1]===94){if(a[2]===3){stop();emptyCue();say('Geen ballen meer: gestopt')}else say('Machine fault code '+a[2])}
+      if(a.length>2&&a[1]===94){if(a[2]===3){stop();emptyCue();say('Out of balls: stopped')}else say('Machine fault code '+a[2])}
     });
     tx=await service.getCharacteristic(0xfff2);
-    $('status').textContent=dev.name+' connected'; $('go').disabled=false;
+    $('status').textContent=dev.name+' connected'; $('go').disabled=false; linked(true);
     await send(F_BATT());
-  }catch(e){say(e.message)}
+  }catch(e){
+    let off=/adapter|turned off|powered off/i.test(e.message);
+    try{if(navigator.bluetooth&&!await navigator.bluetooth.getAvailability())off=true}catch(_){}
+    if(off){say('');openMenu('btDlg','conBar')}
+    else say(e.name==='NotFoundError'?'':e.message);
+  }
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stop()});
+$('btRetry').onclick=()=>{$('btDlg').close();$('con').onclick()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||counting))stop()});
 </script></body></html>
